@@ -29,8 +29,12 @@
             <small>Sedang diputar</small>
             <strong id="now-title">Belum ada lagu</strong>
           </div>
-          <label class="music">Volume musik <input id="music-volume" type="range" min="0" max="100" value="80"></label>
           <button id="next" type="button">Lagu berikutnya ⏭</button>
+        </div>
+        <div class="mixer" role="group" aria-label="Pengaturan volume">
+          <label>Musik <input id="music-volume" type="range" min="0" max="100" value="80"></label>
+          <label>Mic <input id="volume" type="range" min="0" max="200" value="100"></label>
+          <label>Gema <input id="echo" type="range" min="0" max="100" value="25"></label>
         </div>
       </section>
 
@@ -48,8 +52,6 @@
 
         <div class="controls">
           <label class="check"><input id="monitor" type="checkbox"> Keluarkan suara mic ke speaker</label>
-          <label>Volume mic <input id="volume" type="range" min="0" max="200" value="100"></label>
-          <label>Gema <input id="echo" type="range" min="0" max="100" value="25"></label>
         </div>
         <p class="hint">Pakai headphone atau jauhkan mic dari speaker supaya tidak berdengung. Output suara mengikuti pengaturan Windows.</p>
         <p class="hint" id="latency" hidden></p>

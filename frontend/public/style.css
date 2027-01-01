@@ -50,7 +50,10 @@ main { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap:
 .now small { display: block; color: var(--muted); }
 
 .now > div { flex: 1; min-width: 180px; }
-.music { display: inline-flex; align-items: center; gap: 8px; }
+.mixer { display: flex; gap: 20px; padding: 12px 16px; border-top: 1px solid var(--line); }
+.mixer label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.mixer input { flex: 1; min-width: 0; }
+@media (max-width: 480px) { .mixer { gap: 10px; } .mixer label { flex-direction: column; gap: 2px; } .mixer input { width: 100%; } }
 
 .segmented { display: inline-flex; padding: 3px; gap: 3px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
 .segmented label { position: relative; cursor: pointer; }
