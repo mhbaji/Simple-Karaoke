@@ -21,6 +21,15 @@ Lalu buka http://localhost:3000 di Chrome atau Edge.
 3. Centang **Keluarkan suara mic ke speaker** kalau suara mic ingin terdengar. Pakai headphone agar tidak berdengung.
 4. Pilih speaker atau headphone lewat pengaturan suara Windows.
 
+## Mesin suara: Browser atau Native
+
+Di bagian Mikrofon ada dua pilihan:
+
+- **Browser**: mic diproses di dalam browser.
+- **Native** (khusus Windows): mic diproses `native/MicEngine.cs` langsung lewat WASAPI, jedanya lebih pendek. Musik tetap diputar browser. Output memakai speaker default Windows saat mic diaktifkan.
+
+Mesin native dikompilasi otomatis saat pertama dipakai, memakai compiler C# bawaan Windows. Tidak ada yang perlu diunduh.
+
 ## Catatan
 
 - Suara mic lewat browser punya sedikit jeda. Besarnya tergantung perangkat; headset Bluetooth biasanya paling terasa.

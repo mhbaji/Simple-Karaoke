@@ -3,6 +3,7 @@
 const http = require("node:http");
 const fs = require("node:fs/promises");
 const path = require("node:path");
+const native = require("./native/engine");
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -75,9 +76,33 @@ async function serveStatic(pathname, res) {
   }
 }
 
+// Endpoint mikrofon hanya boleh dipakai oleh halaman aplikasi ini sendiri,
+// bukan oleh situs lain yang kebetulan sedang terbuka di browser.
+function isOwnPage(req) {
+  const site = req.headers["sec-fetch-site"];
+  return /^(localhost|127\.0\.0\.1):\d+$/.test(req.headers.host ?? "") &&
+    (!site || site === "same-origin") &&
+    (req.method !== "POST" || req.headers["content-type"] === "application/json");
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
+    if (url.pathname.startsWith("/api/native/")) {
+      if (!isOwnPage(req)) return sendJson(res, 403, { error: "Ditolak" });
+      if (url.pathname === "/api/native/devices") return sendJson(res, 200, await native.devices());
+      if (url.pathname === "/api/native/stream") return await native.stream(url.searchParams.get("mic"), res);
+      if (url.pathname === "/api/native/set" && req.method === "POST") {
+        let body = "";
+        for await (const chunk of req) {
+          body += chunk;
+          if (body.length > 1000) return sendJson(res, 413, { error: "Terlalu besar" });
+        }
+        native.set(JSON.parse(body));
+        return sendJson(res, 200, {});
+      }
+      return sendJson(res, 404, { error: "Tidak ditemukan" });
+    }
     if (url.pathname === "/api/search") {
       const q = url.searchParams.get("q")?.trim();
       if (!q) return sendJson(res, 400, { error: "Kata kunci kosong" });

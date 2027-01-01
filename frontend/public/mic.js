@@ -7,6 +7,9 @@
   const g = canvas.getContext("2d");
 
   let ctx, stream, source, input, analyser, monitor, echoSend;
+  let events = null; // sambungan ke mesin native
+  const isNative = () => document.querySelector('input[name="engine"]:checked').value === "native";
+  const micKey = () => (isNative() ? "nativeMic" : "mic");
   let samples;
   let starting = false;
   let frame = 0;
@@ -35,7 +38,22 @@
     applyControls();
   }
 
+  function controls() {
+    return {
+      gain: $("volume").value / 100,
+      monitor: $("monitor").checked ? 1 : 0,
+      echo: $("echo").value / 100,
+    };
+  }
+
   function applyControls() {
+    if (events) {
+      fetch("/api/native/set", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(controls()),
+      }).catch(() => {});
+    }
     if (!ctx) return;
     input.gain.value = $("volume").value / 100;
     monitor.gain.value = $("monitor").checked ? 1 : 0;
@@ -86,7 +104,62 @@
     }
   }
 
+  function startNative(deviceId) {
+    stop();
+    $("status").textContent = "Menyiapkan mesin native…";
+    events = new EventSource("/api/native/stream?mic=" + encodeURIComponent(deviceId ?? ""));
+    toggle.textContent = "Matikan mic";
+    events.onmessage = (e) => {
+      const data = JSON.parse(e.data);
+      if (data.type === "wave") return paint(data.samples, data.level);
+      if (data.type === "info") {
+        $("status").textContent = "";
+        $("latency").textContent =
+          `Native: jeda sekitar ${data.latencyMs} ms (perkiraan) · output: ${data.output}`;
+        $("latency").hidden = false;
+        applyControls();
+        return;
+      }
+      stop();
+      $("status").textContent = `Mesin native gagal: ${data.message}`;
+      // Daftar mic mungkin sudah berubah (misalnya mic tercabut).
+      listNativeDevices().catch(() => {});
+    };
+    events.onerror = () => {
+      stop();
+      $("status").textContent = "Sambungan ke mesin native terputus. Pastikan server masih jalan.";
+    };
+  }
+
+  async function listNativeDevices() {
+    const res = await fetch("/api/native/devices");
+    const mics = await res.json();
+    if (!res.ok) throw new Error(mics.error);
+    const saved = select.value || localStorage.getItem("nativeMic");
+    select.replaceChildren(...mics.map((d) => new Option(d.name, d.id)));
+    if (mics.some((d) => d.id === saved)) select.value = saved;
+    select.disabled = !mics.length;
+  }
+
+  async function switchEngine() {
+    stop();
+    localStorage.setItem("engine", isNative() ? "native" : "browser");
+    select.disabled = true;
+    select.replaceChildren(new Option("Mikrofon belum diaktifkan"));
+    $("status").textContent = "";
+    if (!isNative()) return;
+    $("status").textContent = "Menyiapkan mesin native…";
+    try {
+      await listNativeDevices();
+      $("status").textContent = "";
+    } catch (err) {
+      $("status").textContent = `Mesin native tidak tersedia: ${err.message}`;
+    }
+  }
+
   function stop() {
+    events?.close();
+    events = null;
     cancelAnimationFrame(frame);
     source?.disconnect();
     source = null;
@@ -133,10 +206,17 @@
   }
 
   function draw() {
+    analyser.getFloatTimeDomainData(samples);
+    let sum = 0;
+    for (const s of samples) sum += s * s;
+    paint(samples, Math.sqrt(sum / samples.length));
+    frame = requestAnimationFrame(draw);
+  }
+
+  // Menggambar gelombang dan indikator level, dipakai kedua mesin.
+  function paint(data, rms) {
     fitCanvas();
     const { width, height } = canvas;
-    analyser.getFloatTimeDomainData(samples);
-
     const gradient = g.createLinearGradient(0, 0, width, 0);
     gradient.addColorStop(0, "#7c5cff");
     gradient.addColorStop(1, "#ff4d8d");
@@ -144,33 +224,39 @@
     g.strokeStyle = gradient;
     g.lineWidth = 2 * (window.devicePixelRatio || 1);
     g.beginPath();
-    let sum = 0;
-    samples.forEach((s, i) => {
-      sum += s * s;
-      const x = (i / (samples.length - 1)) * width;
+    data.forEach((s, i) => {
+      const x = (i / Math.max(1, data.length - 1)) * width;
       const y = height / 2 - Math.max(-1, Math.min(1, s * 1.5)) * (height / 2);
       if (i === 0) g.moveTo(x, y);
       else g.lineTo(x, y);
     });
     g.stroke();
-
-    const level = Math.min(1, Math.sqrt(sum / samples.length) * 4);
-    $("level").style.width = `${level * 100}%`;
-    frame = requestAnimationFrame(draw);
+    $("level").style.width = `${Math.min(1, rms * 4) * 100}%`;
   }
 
   toggle.addEventListener("click", () => {
-    if (stream) stop();
+    if (stream || events) stop();
+    else if (isNative()) startNative(select.value);
     else start(localStorage.getItem("mic"));
   });
   select.addEventListener("change", () => {
-    localStorage.setItem("mic", select.value);
-    if (stream) start(select.value);
+    localStorage.setItem(micKey(), select.value);
+    if (events) startNative(select.value);
+    else if (stream) start(select.value);
   });
+  for (const radio of document.querySelectorAll('input[name="engine"]')) {
+    radio.addEventListener("change", switchEngine);
+  }
   for (const id of ["monitor", "volume", "echo"]) $(id).addEventListener("input", applyControls);
   window.addEventListener("resize", () => { if (!stream) drawIdle(); });
   navigator.mediaDevices?.addEventListener("devicechange", () => {
-    if (!select.disabled) listDevices();
+    if (select.disabled) return;
+    if (isNative()) listNativeDevices().catch(() => {});
+    else listDevices();
   });
   drawIdle();
+  if (localStorage.getItem("engine") === "native") {
+    document.querySelector('input[name="engine"][value="native"]').checked = true;
+    switchEngine();
+  }
 })();

@@ -39,7 +39,13 @@
       </section>
 
       <section class="card mic">
-        <h2>Mikrofon</h2>
+        <div class="card-head">
+          <h2>Mikrofon</h2>
+          <div class="segmented" role="radiogroup" aria-label="Mesin suara">
+            <label><input type="radio" name="engine" value="browser" checked><span>Browser</span></label>
+            <label><input type="radio" name="engine" value="native"><span>Native</span></label>
+          </div>
+        </div>
         <div class="mic-row">
           <select id="mic-select" aria-label="Pilih mikrofon" disabled>
             <option>Mikrofon belum diaktifkan</option>
