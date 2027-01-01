@@ -14,7 +14,7 @@
   // Rangkaian audio: mic -> volume -> analyser (grafik)
   //                              \-> monitor -> speaker (suara asli + gema)
   function buildGraph() {
-    ctx = new AudioContext({ latencyHint: "interactive" });
+    ctx = new AudioContext({ latencyHint: 0 });
     input = ctx.createGain();
     analyser = ctx.createAnalyser();
     analyser.fftSize = 2048;
@@ -48,7 +48,7 @@
     try {
       stop();
       // Filter bawaan browser dimatikan karena merusak suara nyanyian.
-      const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+      const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, latency: 0 };
       if (deviceId) audio.deviceId = { exact: deviceId };
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio });
@@ -72,6 +72,7 @@
       await listDevices(track.getSettings().deviceId);
       localStorage.setItem("mic", select.value);
       toggle.textContent = "Matikan mic";
+      showLatency(track);
       $("status").textContent = "";
       draw();
     } catch (err) {
@@ -93,7 +94,15 @@
     stream = null;
     toggle.textContent = "Aktifkan mic";
     $("level").style.width = "0";
+    $("latency").hidden = true;
     drawIdle();
+  }
+
+  // Perkiraan jeda mic -> speaker menurut browser (jeda Bluetooth sering tidak terhitung penuh).
+  function showLatency(track) {
+    const seconds = (track.getSettings().latency || 0) + (ctx.baseLatency || 0) + (ctx.outputLatency || 0);
+    $("latency").textContent = `Perkiraan jeda suara: ${Math.round(seconds * 1000)} ms`;
+    $("latency").hidden = seconds <= 0;
   }
 
   async function listDevices(activeId) {

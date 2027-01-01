@@ -6,6 +6,19 @@
   let playerReady = false;
   let current = null;
 
+  const musicVolume = $("music-volume");
+  musicVolume.value = localStorage.getItem("musicVolume") ?? musicVolume.value;
+  musicVolume.addEventListener("input", () => {
+    localStorage.setItem("musicVolume", musicVolume.value);
+    applyVolume();
+  });
+
+  function applyVolume() {
+    if (!playerReady) return;
+    player.unMute();
+    player.setVolume(Number(musicVolume.value));
+  }
+
   function loadQueue() {
     try {
       const saved = JSON.parse(localStorage.getItem("queue"));
@@ -22,9 +35,11 @@
       events: {
         onReady: () => {
           playerReady = true;
+          applyVolume();
           if (current) player.loadVideoById(current.id);
         },
         onStateChange: (e) => {
+          if (e.data === YT.PlayerState.PLAYING) applyVolume();
           if (e.data === YT.PlayerState.ENDED) playNext();
         },
         onError: () => {
@@ -126,7 +141,8 @@
         $("query").value = "";
         return;
       }
-      const query = $("karaoke-only").checked ? `${text} karaoke` : text;
+      const mode = document.querySelector('input[name="mode"]:checked').value;
+      const query = mode === "karaoke" ? `${text} karaoke` : text;
       const songs = await getJson(`/api/search?q=${encodeURIComponent(query)}`);
       $("results").replaceChildren(...songs.map((song) => songItem(
         song,

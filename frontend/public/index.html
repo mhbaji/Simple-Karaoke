@@ -12,7 +12,10 @@
     <h1><span class="logo">🎤</span> Simple Karaoke</h1>
     <form id="search-form">
       <input id="query" type="search" placeholder="Cari judul lagu, atau tempel link YouTube" autocomplete="off" required>
-      <label class="check"><input id="karaoke-only" type="checkbox" checked> versi karaoke</label>
+      <div class="segmented" role="radiogroup" aria-label="Jenis pencarian">
+        <label><input type="radio" name="mode" value="karaoke" checked><span>Karaoke</span></label>
+        <label><input type="radio" name="mode" value="biasa"><span>Biasa</span></label>
+      </div>
       <button type="submit" class="primary">Cari</button>
     </form>
   </header>
@@ -26,6 +29,7 @@
             <small>Sedang diputar</small>
             <strong id="now-title">Belum ada lagu</strong>
           </div>
+          <label class="music">Volume musik <input id="music-volume" type="range" min="0" max="100" value="80"></label>
           <button id="next" type="button">Lagu berikutnya ⏭</button>
         </div>
       </section>
@@ -48,6 +52,7 @@
           <label>Gema <input id="echo" type="range" min="0" max="100" value="25"></label>
         </div>
         <p class="hint">Pakai headphone atau jauhkan mic dari speaker supaya tidak berdengung. Output suara mengikuti pengaturan Windows.</p>
+        <p class="hint" id="latency" hidden></p>
         <p class="status" id="status" role="status"></p>
       </section>
     </div>
