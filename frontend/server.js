@@ -91,7 +91,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith("/api/native/")) {
       if (!isOwnPage(req)) return sendJson(res, 403, { error: "Ditolak" });
       if (url.pathname === "/api/native/devices") return sendJson(res, 200, await native.devices());
-      if (url.pathname === "/api/native/stream") return await native.stream(url.searchParams.get("mic"), res);
+      if (url.pathname === "/api/native/stream") return await native.stream(url.searchParams.get("mic"), url.searchParams.get("output"), res);
       if (url.pathname === "/api/native/set" && req.method === "POST") {
         let body = "";
         for await (const chunk of req) {

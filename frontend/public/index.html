@@ -53,13 +53,19 @@
           <button id="mic-toggle" type="button" class="primary">Aktifkan mic</button>
         </div>
 
+        <label class="output-row">Output mic
+          <select id="output-select">
+            <option value="">Ikuti Windows</option>
+          </select>
+        </label>
+
         <canvas id="wave" aria-label="Grafik gelombang suara"></canvas>
         <div class="meter"><div id="level"></div></div>
 
         <div class="controls">
           <label class="check"><input id="monitor" type="checkbox"> Keluarkan suara mic ke speaker</label>
         </div>
-        <p class="hint">Pakai headphone atau jauhkan mic dari speaker supaya tidak berdengung. Output suara mengikuti pengaturan Windows.</p>
+        <p class="hint">Pakai headphone atau jauhkan mic dari speaker supaya tidak berdengung. Pilih <b>Output mic</b> untuk mengunci suara mic ke satu speaker; musik tetap mengikuti Windows.</p>
         <p class="hint" id="latency" hidden></p>
         <p class="status" id="status" role="status"></p>
       </section>

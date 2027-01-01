@@ -3,7 +3,7 @@
 // Dikompilasi dengan csc.exe bawaan Windows (C# 5), tanpa dependensi.
 //
 //   mic-engine.exe list
-//   mic-engine.exe run [idMic]
+//   mic-engine.exe run [idMic] [idOutput]   ("-" = default Windows)
 //
 // Perintah lewat stdin: "gain <0-2>", "monitor <0|1>", "echo <0-1>", "quit".
 // Keluaran stdout: satu objek JSON per baris.
@@ -202,8 +202,8 @@ class Program
         {
             var devices = (IMMDeviceEnumerator)new MMDeviceEnumerator();
             if (args.Length > 0 && args[0] == "list") { List(devices); return 0; }
-            if (args.Length > 0 && args[0] == "run") { Run(devices, args.Length > 1 ? args[1] : null); return 0; }
-            Console.Error.WriteLine("Pemakaian: mic-engine list | run [idMic]");
+            if (args.Length > 0 && args[0] == "run") { Run(devices, DeviceArg(args, 1), DeviceArg(args, 2)); return 0; }
+            Console.Error.WriteLine("Pemakaian: mic-engine list | run [idMic] [idOutput]");
             return 2;
         }
         catch (Exception e)
@@ -241,19 +241,30 @@ class Program
         return b.Append('"').ToString();
     }
 
+    static string DeviceArg(string[] args, int index)
+    {
+        return args.Length > index && args[index] != "-" ? args[index] : null;
+    }
+
     static void List(IMMDeviceEnumerator enumerator)
+    {
+        Console.WriteLine("{\"inputs\":" + Devices(enumerator, 1) + ",\"outputs\":" + Devices(enumerator, 0) + "}");
+    }
+
+    // flow: 0 = output, 1 = input
+    static string Devices(IMMDeviceEnumerator enumerator, int flow)
     {
         string defaultId = null;
         try
         {
             IMMDevice def;
-            enumerator.GetDefaultAudioEndpoint(1, 0, out def);
+            enumerator.GetDefaultAudioEndpoint(flow, 0, out def);
             def.GetId(out defaultId);
         }
         catch (COMException) { }
 
         IMMDeviceCollection collection;
-        enumerator.EnumAudioEndpoints(1, 1, out collection); // perangkat input yang aktif
+        enumerator.EnumAudioEndpoints(flow, 1, out collection); // hanya perangkat yang aktif
         int count;
         collection.GetCount(out count);
         var items = new List<string>();
@@ -267,7 +278,7 @@ class Program
             var item = "{\"id\":" + Json(id) + ",\"name\":" + Json(name) + ",\"default\":" + (id == defaultId ? "true" : "false") + "}";
             if (id == defaultId) items.Insert(0, item); else items.Add(item);
         }
-        Console.WriteLine("[" + string.Join(",", items.ToArray()) + "]");
+        return "[" + string.Join(",", items.ToArray()) + "]";
     }
 
     static string DeviceName(IMMDevice device)
@@ -298,12 +309,13 @@ class Program
         running = false; // stdin ditutup: server sudah berhenti
     }
 
-    static void Run(IMMDeviceEnumerator enumerator, string micId)
+    static void Run(IMMDeviceEnumerator enumerator, string micId, string outputId)
     {
         IMMDevice micDevice, speakerDevice;
         if (micId == null) enumerator.GetDefaultAudioEndpoint(1, 0, out micDevice);
         else enumerator.GetDevice(micId, out micDevice);
-        enumerator.GetDefaultAudioEndpoint(0, 0, out speakerDevice);
+        if (outputId == null) enumerator.GetDefaultAudioEndpoint(0, 0, out speakerDevice);
+        else enumerator.GetDevice(outputId, out speakerDevice);
 
         var mic = Stream_.Open(micDevice);
         var speaker = Stream_.Open(speakerDevice);

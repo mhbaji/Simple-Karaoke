@@ -26,9 +26,13 @@ Lalu buka http://localhost:3000 di Chrome atau Edge.
 Di bagian Mikrofon ada dua pilihan:
 
 - **Browser**: mic diproses di dalam browser.
-- **Native** (khusus Windows): mic diproses `native/MicEngine.cs` langsung lewat WASAPI, jedanya lebih pendek. Musik tetap diputar browser. Output memakai speaker default Windows saat mic diaktifkan.
+- **Native** (khusus Windows): mic diproses `native/MicEngine.cs` langsung lewat WASAPI, jedanya lebih pendek. Musik tetap diputar browser. 
 
 Mesin native dikompilasi otomatis saat pertama dipakai, memakai compiler C# bawaan Windows. Tidak ada yang perlu diunduh.
+
+## Mengunci output mic
+
+Pilih speaker di **Output mic** supaya suara mic tetap keluar di sana walaupun default Windows berpindah (misalnya saat headset Bluetooth tersambung). Kalau perangkat itu tercabut, mic dimatikan. Musik YouTube tetap mengikuti output Windows.
 
 ## Catatan
 

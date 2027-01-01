@@ -10,6 +10,30 @@
   let events = null; // sambungan ke mesin native
   const isNative = () => document.querySelector('input[name="engine"]:checked').value === "native";
   const micKey = () => (isNative() ? "nativeMic" : "mic");
+  const outputSelect = $("output-select");
+  const outputKey = () => (isNative() ? "nativeOutput" : "output");
+
+  // Output yang dikunci pengguna: { id, name }. null = ikuti default Windows.
+  function lockedOutput() {
+    try {
+      return JSON.parse(localStorage.getItem(outputKey()));
+    } catch {
+      return null;
+    }
+  }
+
+  // Perangkat terkunci yang sedang tidak tersambung tetap ditampilkan,
+  // supaya suara mic tidak diam-diam pindah ke perangkat lain.
+  function showOutputs(devices) {
+    const locked = lockedOutput();
+    const options = [new Option("Ikuti Windows", ""), ...devices.map((d) => new Option(d.name, d.id))];
+    if (locked && !devices.some((d) => d.id === locked.id)) {
+      const missing = devices.length ? " (tidak tersambung)" : "";
+      options.push(new Option(locked.name + missing, locked.id));
+    }
+    outputSelect.replaceChildren(...options);
+    outputSelect.value = locked?.id ?? "";
+  }
   let samples;
   let starting = false;
   let frame = 0;
@@ -78,6 +102,7 @@
       }
       if (!ctx) buildGraph();
       await ctx.resume();
+      await applyOutput();
       source = ctx.createMediaStreamSource(stream);
       source.connect(input);
 
@@ -96,6 +121,7 @@
     } catch (err) {
       stop();
       $("status").textContent =
+        err.message === "output" ? "Output mic yang dikunci tidak tersambung. Sambungkan lagi atau pilih output lain." :
         err.name === "NotAllowedError" ? "Izin mikrofon ditolak. Izinkan mic lewat ikon di address bar." :
         err.name === "NotFoundError" ? "Tidak ada mikrofon yang terhubung." :
         `Mikrofon gagal diaktifkan: ${err.message}`;
@@ -104,10 +130,24 @@
     }
   }
 
+  async function applyOutput() {
+    const id = lockedOutput()?.id ?? "";
+    if (!ctx.setSinkId) {
+      if (id) throw new Error("Browser ini belum bisa memilih output. Pakai Chrome atau Edge terbaru.");
+      return;
+    }
+    try {
+      await ctx.setSinkId(id);
+    } catch {
+      throw new Error("output");
+    }
+  }
+
   function startNative(deviceId) {
     stop();
     $("status").textContent = "Menyiapkan mesin native…";
-    events = new EventSource("/api/native/stream?mic=" + encodeURIComponent(deviceId ?? ""));
+    const params = new URLSearchParams({ mic: deviceId ?? "", output: lockedOutput()?.id ?? "" });
+    events = new EventSource(`/api/native/stream?${params}`);
     toggle.textContent = "Matikan mic";
     events.onmessage = (e) => {
       const data = JSON.parse(e.data);
@@ -133,8 +173,10 @@
 
   async function listNativeDevices() {
     const res = await fetch("/api/native/devices");
-    const mics = await res.json();
-    if (!res.ok) throw new Error(mics.error);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    const mics = data.inputs;
+    showOutputs(data.outputs);
     const saved = select.value || localStorage.getItem("nativeMic");
     select.replaceChildren(...mics.map((d) => new Option(d.name, d.id)));
     if (mics.some((d) => d.id === saved)) select.value = saved;
@@ -147,7 +189,8 @@
     select.disabled = true;
     select.replaceChildren(new Option("Mikrofon belum diaktifkan"));
     $("status").textContent = "";
-    if (!isNative()) return;
+    showOutputs([]);
+    if (!isNative()) return listDevices().catch(() => {});
     $("status").textContent = "Menyiapkan mesin native…";
     try {
       await listNativeDevices();
@@ -179,8 +222,12 @@
   }
 
   async function listDevices(activeId) {
-    const mics = (await navigator.mediaDevices.enumerateDevices())
-      .filter((d) => d.kind === "audioinput" && d.deviceId);
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    // Nama output baru terbaca setelah izin mic diberikan.
+    const outputs = devices.filter((d) => d.kind === "audiooutput" && d.label &&
+      !["default", "communications", ""].includes(d.deviceId));
+    showOutputs(outputs.map((d) => ({ id: d.deviceId, name: d.label })));
+    const mics = devices.filter((d) => d.kind === "audioinput" && d.deviceId && d.label);
     if (!mics.length) return;
     const wanted = activeId ?? select.value;
     select.replaceChildren(...mics.map((d, i) => new Option(d.label || `Mikrofon ${i + 1}`, d.deviceId)));
@@ -244,17 +291,29 @@
     if (events) startNative(select.value);
     else if (stream) start(select.value);
   });
+  outputSelect.addEventListener("change", () => {
+    const id = outputSelect.value;
+    const name = outputSelect.selectedOptions[0].text.replace(" (tidak tersambung)", "");
+    if (id) localStorage.setItem(outputKey(), JSON.stringify({ id, name }));
+    else localStorage.removeItem(outputKey());
+    if (events) startNative(select.value);
+    else if (stream) start(select.value);
+  });
   for (const radio of document.querySelectorAll('input[name="engine"]')) {
     radio.addEventListener("change", switchEngine);
   }
   for (const id of ["monitor", "volume", "echo"]) $(id).addEventListener("input", applyControls);
   window.addEventListener("resize", () => { if (!stream) drawIdle(); });
   navigator.mediaDevices?.addEventListener("devicechange", () => {
-    if (select.disabled) return;
-    if (isNative()) listNativeDevices().catch(() => {});
-    else listDevices();
+    if (isNative()) return listNativeDevices().catch(() => {});
+    listDevices().then(() => {
+      // Output terkunci tercabut: matikan mic daripada suaranya pindah.
+      if (stream) applyOutput().catch(() => start(select.value));
+    });
   });
   drawIdle();
+  showOutputs([]);
+  if (localStorage.getItem("engine") !== "native") listDevices().catch(() => {});
   if (localStorage.getItem("engine") === "native") {
     document.querySelector('input[name="engine"][value="native"]').checked = true;
     switchEngine();

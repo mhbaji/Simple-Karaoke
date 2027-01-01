@@ -31,11 +31,11 @@ async function devices() {
 }
 
 // Mesin hidup selama halaman tersambung: tab ditutup, mic ikut mati.
-async function stream(micId, res) {
+async function stream(micId, outputId, res) {
   await build();
   if (res.destroyed) return;
   engine?.kill();
-  const child = spawn(EXE, micId ? ["run", micId] : ["run"], { windowsHide: true });
+  const child = spawn(EXE, ["run", micId || "-", outputId || "-"], { windowsHide: true });
   engine = child;
   res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
   readline.createInterface({ input: child.stdout }).on("line", (line) => res.write(`data: ${line}\n\n`));
