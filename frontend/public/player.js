@@ -1,10 +1,12 @@
 // Pencarian lagu, antrean, dan pemutar YouTube.
 (() => {
   const $ = (id) => document.getElementById(id);
+  // Lagu yang sudah lewat tetap ada di daftar. "pos" menunjuk lagu yang sedang
+  // diputar; kalau sama dengan queue.length berarti tidak ada lagu yang diputar.
   const queue = loadQueue();
+  let pos = Math.min(Math.max(Number(localStorage.getItem("queuePos")) || 0, 0), queue.length);
   let player = null;
   let playerReady = false;
-  let current = null;
 
   const musicVolume = $("music-volume");
   musicVolume.value = localStorage.getItem("musicVolume") ?? musicVolume.value;
@@ -36,7 +38,8 @@
         onReady: () => {
           playerReady = true;
           applyVolume();
-          if (current) player.loadVideoById(current.id);
+          // Setelah halaman dimuat ulang, siapkan lagu terakhir tanpa langsung memutar.
+          if (queue[pos]) player.cueVideoById(queue[pos].id);
         },
         onStateChange: (e) => {
           if (e.data === YT.PlayerState.PLAYING) applyVolume();
@@ -44,34 +47,42 @@
         },
         onError: () => {
           $("search-status").textContent =
-            `"${current?.title}" tidak bisa diputar di luar YouTube. Coba versi lain.`;
+            `"${queue[pos]?.title}" tidak bisa diputar di luar YouTube. Coba versi lain.`;
           playNext();
         },
       },
     });
   };
 
-  function play(song) {
-    current = song;
-    $("now-title").textContent = song.title;
-    if (playerReady) player.loadVideoById(song.id);
+  function showNowPlaying() {
+    $("now-title").textContent = queue[pos]?.title ?? "Belum ada lagu";
   }
 
-  function playNext() {
-    const song = queue.shift();
-    if (song) {
-      play(song);
-    } else {
-      current = null;
-      $("now-title").textContent = "Belum ada lagu";
-      if (playerReady) player.stopVideo();
+  // Putar lagu ke-i. i === queue.length berarti daftar sudah habis.
+  function playAt(i) {
+    pos = i;
+    if (playerReady) {
+      if (queue[pos]) player.loadVideoById(queue[pos].id);
+      else player.stopVideo();
     }
     renderQueue();
   }
 
+  function playNext() {
+    playAt(Math.min(pos + 1, queue.length));
+  }
+
   function enqueue(song) {
-    if (current) queue.push(song);
-    else play(song);
+    const idle = pos >= queue.length;
+    queue.push(song);
+    if (idle) playAt(queue.length - 1);
+    else renderQueue();
+  }
+
+  function removeAt(i) {
+    queue.splice(i, 1);
+    if (i === pos) return playAt(pos);
+    if (i < pos) pos--;
     renderQueue();
   }
 
@@ -102,14 +113,32 @@
   }
 
   function renderQueue() {
-    $("queue").replaceChildren(...queue.map((song, i) => songItem(
-      song,
-      button("▶", "Putar sekarang", () => { queue.splice(i, 1); play(song); renderQueue(); }),
-      button("✕", "Hapus dari antrean", () => { queue.splice(i, 1); renderQueue(); }),
-    )));
+    const list = $("queue");
+    list.replaceChildren(...queue.map((song, i) => {
+      const li = songItem(
+        song,
+        button("▶", "Putar sekarang", () => playAt(i)),
+        button("✕", "Hapus dari daftar", () => removeAt(i)),
+      );
+      if (i < pos) li.className = "played";
+      if (i === pos) {
+        li.className = "current";
+        li.setAttribute("aria-current", "true");
+        const badge = document.createElement("em");
+        badge.textContent = "♪ Sedang diputar";
+        li.querySelector(".info").prepend(badge);
+      }
+      return li;
+    }));
+    // Gulir daftar (bukan halaman) supaya lagu sekarang selalu terlihat.
+    const active = list.querySelector(".current");
+    if (active) list.scrollTop = active.offsetTop - list.clientHeight / 3;
+    showNowPlaying();
     $("queue-count").textContent = queue.length;
     $("queue-empty").hidden = queue.length > 0;
+    $("queue-clear").hidden = queue.length === 0;
     localStorage.setItem("queue", JSON.stringify(queue));
+    localStorage.setItem("queuePos", pos);
   }
 
   function videoIdFromLink(text) {
@@ -158,5 +187,10 @@
   });
 
   $("next").addEventListener("click", playNext);
+  $("queue-clear").addEventListener("click", () => {
+    if (!confirm("Hapus semua lagu di daftar?")) return;
+    queue.length = 0;
+    playAt(0);
+  });
   renderQueue();
 })();

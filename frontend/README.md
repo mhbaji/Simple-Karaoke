@@ -16,7 +16,7 @@ Lalu buka http://localhost:3000 di Chrome atau Edge.
 
 ## Cara pakai
 
-1. Cari judul lagu (atau tempel link YouTube), lalu tekan **＋** untuk masuk antrean. Pilih **Karaoke** atau **Biasa** sebelum mencari; volume musik, mic, dan gema diatur dalam satu baris di bawah video.
+1. Cari judul lagu (atau tempel link YouTube), lalu tekan **＋** untuk masuk antrean. Lagu yang sudah lewat tetap ada di daftar (diredupkan), lagu yang sedang diputar ditandai, dan **Kosongkan** menghapus semuanya. Pilih **Karaoke** atau **Biasa** sebelum mencari; volume musik, mic, dan gema diatur dalam satu baris di bawah video.
 2. Tekan **Aktifkan mic**, izinkan akses, lalu pilih mikrofon.
 3. Centang **Keluarkan suara mic ke speaker** kalau suara mic ingin terdengar. Pakai headphone agar tidak berdengung.
 4. Pilih speaker atau headphone lewat pengaturan suara Windows.
