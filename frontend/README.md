@@ -1,0 +1,28 @@
+# Simple Karaoke
+
+Karaoke sederhana di PC: lagu dari YouTube, mikrofon bisa dipilih, ada grafik gelombang suara.
+
+## Menjalankan
+
+Butuh [Node.js](https://nodejs.org) 18 atau lebih baru. Tidak perlu `npm install`.
+
+Klik dua kali `start.bat`, atau:
+
+```powershell
+node server.js
+```
+
+Lalu buka http://localhost:3000 di Chrome atau Edge.
+
+## Cara pakai
+
+1. Cari judul lagu (atau tempel link YouTube), lalu tekan **＋** untuk masuk antrean.
+2. Tekan **Aktifkan mic**, izinkan akses, lalu pilih mikrofon.
+3. Centang **Keluarkan suara mic ke speaker** kalau suara mic ingin terdengar. Pakai headphone agar tidak berdengung.
+4. Pilih speaker atau headphone lewat pengaturan suara Windows.
+
+## Catatan
+
+- Suara mic lewat browser punya sedikit jeda. Besarnya tergantung perangkat; headset Bluetooth biasanya paling terasa.
+- Pencarian membaca halaman hasil YouTube, jadi bisa berhenti bekerja kalau YouTube mengubah halamannya. Tempel link tetap bisa dipakai.
+- Sebagian video melarang diputar di luar YouTube; lagu itu otomatis dilewati.

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simple Karaoke</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎤</text></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1><span class="logo">🎤</span> Simple Karaoke</h1>
+    <form id="search-form">
+      <input id="query" type="search" placeholder="Cari judul lagu, atau tempel link YouTube" autocomplete="off" required>
+      <label class="check"><input id="karaoke-only" type="checkbox" checked> versi karaoke</label>
+      <button type="submit" class="primary">Cari</button>
+    </form>
+  </header>
+
+  <main>
+    <div class="stage">
+      <section class="card screen">
+        <div class="video"><div id="player"></div></div>
+        <div class="now">
+          <div>
+            <small>Sedang diputar</small>
+            <strong id="now-title">Belum ada lagu</strong>
+          </div>
+          <button id="next" type="button">Lagu berikutnya ⏭</button>
+        </div>
+      </section>
+
+      <section class="card mic">
+        <h2>Mikrofon</h2>
+        <div class="mic-row">
+          <select id="mic-select" aria-label="Pilih mikrofon" disabled>
+            <option>Mikrofon belum diaktifkan</option>
+          </select>
+          <button id="mic-toggle" type="button" class="primary">Aktifkan mic</button>
+        </div>
+
+        <canvas id="wave" aria-label="Grafik gelombang suara"></canvas>
+        <div class="meter"><div id="level"></div></div>
+
+        <div class="controls">
+          <label class="check"><input id="monitor" type="checkbox"> Keluarkan suara mic ke speaker</label>
+          <label>Volume mic <input id="volume" type="range" min="0" max="200" value="100"></label>
+          <label>Gema <input id="echo" type="range" min="0" max="100" value="25"></label>
+        </div>
+        <p class="hint">Pakai headphone atau jauhkan mic dari speaker supaya tidak berdengung. Output suara mengikuti pengaturan Windows.</p>
+        <p class="status" id="status" role="status"></p>
+      </section>
+    </div>
+
+    <aside>
+      <section class="card">
+        <h2>Antrean <span id="queue-count" class="badge">0</span></h2>
+        <ol id="queue" class="list"></ol>
+        <p id="queue-empty" class="hint">Antrean masih kosong. Cari lagu lalu tambahkan.</p>
+      </section>
+      <section class="card">
+        <h2>Hasil pencarian</h2>
+        <p id="search-status" class="hint" role="status">Ketik judul lagu di atas.</p>
+        <ul id="results" class="list"></ul>
+      </section>
+    </aside>
+  </main>
+
+  <script src="player.js"></script>
+  <script src="mic.js"></script>
+  <script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>

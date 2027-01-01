@@ -1,0 +1,12 @@
+{
+  "name": "simple-karaoke",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aplikasi karaoke sederhana dengan lagu dari YouTube",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
